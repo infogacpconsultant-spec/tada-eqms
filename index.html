@@ -1757,7 +1757,7 @@ const SUB_CFG={
  vendor:'บริษัท จีเอซีพี คอนซัลแทนท์ จำกัด',vendorEn:'GACP Consultant Co., Ltd.',taxId:'0485566000408',
  trialDays:60,graceDays:7,
  tiers:[{id:'S',name:'เริ่มต้น',desc:'ฟาร์มเล็ก 1 สถานที่ ผู้ใช้ 3 คน',m:990,y:9900},{id:'D',name:'มาตรฐาน',desc:'Thai GACP เต็มระบบ ผู้ใช้ 10 คน',m:1990,y:19900,tag:'แนะนำ'},{id:'E',name:'ส่งออก',desc:'EU GACP / EU GMP หลายสถานที่ ไม่จำกัดผู้ใช้',m:4900,y:49000}],
- vatNote:'ราคารวมภาษีมูลค่าเพิ่ม 7% แล้ว',
+ vat:0.07,vatNote:'ราคายังไม่รวมภาษีมูลค่าเพิ่ม 7%',
  accounts:[
   {bank:'ธนาคารกสิกรไทย',type:'ออมทรัพย์',no:'152-1-92913-4',name:'บจก. จีเอซีพี คอนซัลแทนท์',branch:'สาขานครพนม'},
   {bank:'ธนาคารกสิกรไทย',type:'กระแสรายวัน',no:'152-1-93458-8',name:'บจก. จีเอซีพี คอนซัลแทนท์',branch:''}],
@@ -1794,8 +1794,8 @@ function subChip(){let el=document.getElementById('subChip');if(!el){el=document
  const s=SUB.st,L=SUB.lic;el.hidden=s==='chk';el.className='sc-'+s;
  el.textContent=s==='trial'?`ทดลองใช้ฟรี เหลือ ${SUB.daysLeft} วัน`:s==='active'?(SUB.daysLeft<=14?`สมาชิกเหลือ ${SUB.daysLeft} วัน ต่ออายุ`:(L.p==='C'?'ลูกค้าที่ปรึกษา':`สมาชิก${subTN(L.t)}`)):s==='grace'?`หมดอายุแล้ว ต่ออายุภายใน ${SUB.daysLeft} วัน`:s==='locked'?'สมัครสมาชิก':'';
  el.title=L?`${L.c||''} ถึง ${subTh(L.x)}`:'สถานะการใช้งาน TADA eQMS'}
-function subPlanBox(){const T=SUB_CFG.tiers,n=x=>x.toLocaleString('th-TH');return `<div class="row subCyc"><label><input type="radio" name="subCy" value="Y" checked> จ่ายรายปี <span class="chip st-C">ฟรี 2 เดือน</span></label><label><input type="radio" name="subCy" value="M"> จ่ายรายเดือน</label></div>
- <div class="subPlans">${T.map(t=>`<label class="card subPlan"><input type="radio" name="subPl" value="${t.id}" ${t.id==='D'?'checked':''}><b>${t.name}</b>${t.tag?` <span class="chip st-C">${t.tag}</span>`:''}<div class="note">${t.desc}</div><div class="subPr" data-y="${n(t.y)} <small>บาท/ปี</small>" data-m="${n(t.m)} <small>บาท/เดือน</small>">${n(t.y)} <small>บาท/ปี</small></div><div class="note">หรือ ${n(t.m)} บาท/เดือน</div></label>`).join('')}</div><p class="note">${SUB_CFG.vatNote} · ไม่ต่ออายุอัตโนมัติ · ใช้ได้ทุกอุปกรณ์ของบริษัท (PC, มือถือ, iPad) ด้วยรหัสสมาชิกเดียวกัน</p>`}
+function subPlanBox(){const T=SUB_CFG.tiers,n=x=>x.toLocaleString('th-TH',Number.isInteger(x)?{}:{minimumFractionDigits:2,maximumFractionDigits:2});return `<div class="row subCyc"><label><input type="radio" name="subCy" value="Y" checked> จ่ายรายปี <span class="chip st-C">ฟรี 2 เดือน</span></label><label><input type="radio" name="subCy" value="M"> จ่ายรายเดือน</label></div>
+ <div class="subPlans">${T.map(t=>`<label class="card subPlan"><input type="radio" name="subPl" value="${t.id}" ${t.id==='D'?'checked':''}><b>${t.name}</b>${t.tag?` <span class="chip st-C">${t.tag}</span>`:''}<div class="note">${t.desc}</div><div class="subPr" data-y="${n(t.y)} <small>บาท/ปี</small>" data-m="${n(t.m)} <small>บาท/เดือน</small>">${n(t.y)} <small>บาท/ปี</small></div><div class="note subVat" data-y="${n(Math.round(t.y*1.07*100)/100)}" data-m="${n(Math.round(t.m*1.07*100)/100)}">รวม VAT ${n(Math.round(t.y*1.07*100)/100)} บาท</div><div class="note">หรือ ${n(t.m)} บาท/เดือน (ไม่รวม VAT)</div></label>`).join('')}</div><p class="note">${SUB_CFG.vatNote} · ไม่ต่ออายุอัตโนมัติ · ใช้ได้ทุกอุปกรณ์ของบริษัท (PC, มือถือ, iPad) ด้วยรหัสสมาชิกเดียวกัน</p>`}
 function subView(locked){const s=SUB.st,L=SUB.lic,e=typeof esc==='function'?esc:(x=>String(x));
  const head=s==='trial'?`<h2>ทดลองใช้ฟรี ${SUB_CFG.trialDays} วัน</h2><p>เหลืออีก <b>${SUB.daysLeft} วัน</b> (สิ้นสุด ${new Date(SUB.t0+SUB_CFG.trialDays*DAY).toLocaleDateString('th-TH',{dateStyle:'medium'})}) สมัครสมาชิกได้ทุกเมื่อ เมื่อแจ้งชำระระหว่างช่วงทดลอง บริษัทจะเริ่มนับอายุสมาชิกต่อจากวันสิ้นสุดช่วงทดลองให้</p>`
   :s==='active'?`<h2>${L.p==='C'?'ลูกค้าที่ปรึกษา · ใช้ฟรีตลอดสัญญา':'สมาชิก'+subTN(L.t)+' '+subPN(L.p)+' · ใช้งานได้'}</h2><p><b>${e(L.c||'')}</b><br>ใช้ได้ถึง <b>${subTh(L.x)}</b> (อีก ${SUB.daysLeft} วัน)</p>`
@@ -1807,7 +1807,7 @@ function subView(locked){const s=SUB.st,L=SUB.lic,e=typeof esc==='function'?esc:
  <p class="note">ลูกค้าที่จ้าง${SUB_CFG.vendor}เป็นที่ปรึกษา ใช้ฟรีตลอดอายุสัญญา ขอรหัสสมาชิกได้จากที่ปรึกษาของท่าน แล้วข้ามไปขั้นที่ 4</p>
  <h3>1. เลือกแพ็กเกจ</h3>${subPlanBox()}
  <h3>2. โอนเงินเข้าบัญชีบริษัท</h3><div class="subAccs">${acc}</div>
- <p class="note">โอนเข้าบัญชีใดก็ได้ในนามบริษัท ${SUB_CFG.vendor} (เลขผู้เสียภาษี ${SUB_CFG.taxId}) หากบริษัทของท่านหักภาษี ณ ที่จ่าย 3% ให้โอนยอดหลังหัก และส่งหนังสือรับรองการหักภาษีมาพร้อมสลิป</p>
+ <p class="note">โอนเข้าบัญชีใดก็ได้ในนามบริษัท ${SUB_CFG.vendor} (เลขผู้เสียภาษี ${SUB_CFG.taxId}) ยอดโอน = ราคา + VAT 7% หากบริษัทของท่านหักภาษี ณ ที่จ่าย 3% (คิดจากราคาก่อน VAT) ให้โอนยอดหลังหัก และส่งหนังสือรับรองการหักภาษีมาพร้อมสลิป</p>
  <h3>3. แจ้งชำระเงิน</h3>
  <label for="subCo">ชื่อบริษัท/ฟาร์มที่ต้องการออกใบกำกับภาษี</label><input id="subCo" value="${e(SUB.co||(typeof F==='function'&&F()&&F().name)||'')}">
  <p>รหัสลูกค้าของเครื่องนี้ <b class="subRef">${SUB.ref}</b> <button class="s" data-sub="copy" data-v="${SUB.ref}">คัดลอก</button></p>
@@ -1828,13 +1828,13 @@ async function subCopy(t){try{await navigator.clipboard.writeText(t);subToast('�
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b)return;e.preventDefault();e.stopPropagation();const a=b.dataset.sub;
  if(a==='copy')return subCopy(b.dataset.v);
  if(a==='act')return subActivate();
- if(a==='msg'){const tid=(document.querySelector('input[name=subPl]:checked')||{}).value||'D',cy=(document.querySelector('input[name=subCy]:checked')||{}).value||'Y',t=SUB_CFG.tiers.find(x=>x.id===tid),p={name:t.name+' '+subPN(cy),price:cy==='Y'?t.y:t.m},co=(document.getElementById('subCo')||{}).value||'';
+ if(a==='msg'){const tid=(document.querySelector('input[name=subPl]:checked')||{}).value||'D',cy=(document.querySelector('input[name=subCy]:checked')||{}).value||'Y',t=SUB_CFG.tiers.find(x=>x.id===tid),p={name:t.name+' '+subPN(cy),price:cy==='Y'?t.y:t.m},fm=x=>x.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}),co=(document.getElementById('subCo')||{}).value||'';
   const o=subStore();o.co=co;subSave(o);SUB.co=co;
-  return subCopy(`แจ้งชำระค่าสมาชิก TADA eQMS\nรหัสลูกค้า: ${SUB.ref}\n${SUB.st==='trial'?'ช่วงทดลองใช้สิ้นสุด: '+new Date(SUB.t0+SUB_CFG.trialDays*DAY).toLocaleDateString('th-TH',{dateStyle:'medium'})+'\n':''}บริษัท/ฟาร์ม: ${co}\nแพ็กเกจ: ${p.name} ${p.price.toLocaleString('th-TH')} บาท\nโอนเข้าบัญชี: \nวันที่/เวลาโอน: \n(แนบสลิปโอนเงิน${'\n'}และหนังสือรับรองการหักภาษี ณ ที่จ่าย ถ้ามี)`)}
+  return subCopy(`แจ้งชำระค่าสมาชิก TADA eQMS\nรหัสลูกค้า: ${SUB.ref}\n${SUB.st==='trial'?'ช่วงทดลองใช้สิ้นสุด: '+new Date(SUB.t0+SUB_CFG.trialDays*DAY).toLocaleDateString('th-TH',{dateStyle:'medium'})+'\n':''}บริษัท/ฟาร์ม: ${co}\nแพ็กเกจ: ${p.name}\nราคา ${fm(p.price)} + VAT 7% ${fm(p.price*.07)} = ${fm(p.price*1.07)} บาท\n(กรณีหัก ณ ที่จ่าย 3%: ${fm(p.price*.03)} บาท ยอดโอน ${fm(p.price*1.04)} บาท)\nโอนเข้าบัญชี: \nวันที่/เวลาโอน: \n(แนบสลิปโอนเงิน${'\n'}และหนังสือรับรองการหักภาษี ณ ที่จ่าย ถ้ามี)`)}
  if(a==='bak'){if(typeof fullBackup!=='function')return;subToast('กำลังรวมข้อมูลและไฟล์แนบ…');return fullBackup().then(([txt])=>{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),x=document.createElement('a');x.href=u;x.download='tada-eqms-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(u);x.remove()},2000)})}
 },true);
 V.sub=()=>subView(false);
-document.addEventListener('change',e=>{if(e.target.name!=='subCy')return;const c=e.target.value;document.querySelectorAll('.subPr').forEach(d=>d.innerHTML=c==='Y'?d.dataset.y:d.dataset.m)});
+document.addEventListener('change',e=>{if(e.target.name!=='subCy')return;const c=e.target.value;document.querySelectorAll('.subPr').forEach(d=>d.innerHTML=c==='Y'?d.dataset.y:d.dataset.m);document.querySelectorAll('.subVat').forEach(d=>d.textContent='รวม VAT '+(c==='Y'?d.dataset.y:d.dataset.m)+' บาท')});
 (function(){const nav=document.getElementById('nav');if(nav&&!nav.querySelector('[data-v=sub]')){const a=document.createElement('a');a.href='#sub';a.dataset.v='sub';a.textContent='สมาชิก';nav.appendChild(a)}
  const st=document.createElement('style');st.textContent=`#subChip{display:inline-flex;align-items:center;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;white-space:nowrap;text-decoration:none;line-height:1.4;background:#fff;color:#0b0b10}
 #subChip.sc-active{background:#e8f5e9;color:#1b5e20}#subChip.sc-grace,#subChip.sc-locked{background:#c62828;color:#fff}#subChip.sc-trial{background:#fff3cd;color:#6d4c00}
@@ -1873,7 +1873,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-reg]');if(
  if(b.dataset.reg==='go')return regGo();if(b.dataset.reg==='demo'){S.regDemo=1;save();location.hash='';render()}},true);
 const subRender0=render;
 render=function(){subChip();const v=(location.hash||'').slice(1),m=document.getElementById('main');
- if(SUB.st!=='locked'&&regNeeded()&&(v==='reg'||!S.regDemo)){document.getElementById('nav').hidden=true;document.getElementById('farmSel').hidden=true;document.getElementById('hBrand').innerHTML='<span>ระบบเอกสารคุณภาพของฟาร์ม<small style="display:block;font:500 12px \'IBM Plex Sans Thai\';color:var(--mut)">ระบบเอกสารคุณภาพและบันทึก GACP / EU GMP</small></span>';document.getElementById('meBox').innerHTML='';m.innerHTML=regView();return}
+ if(SUB.st!=='locked'&&regNeeded()&&v!=='sub'&&v!=='fb'&&(v==='reg'||!S.regDemo)){document.getElementById('nav').hidden=true;document.getElementById('farmSel').hidden=true;document.getElementById('hBrand').innerHTML='<span>ระบบเอกสารคุณภาพของฟาร์ม<small style="display:block;font:500 12px \'IBM Plex Sans Thai\';color:var(--mut)">ระบบเอกสารคุณภาพและบันทึก GACP / EU GMP</small></span>';document.getElementById('meBox').innerHTML='';m.innerHTML=regView();return}
  if(SUB.st==='locked'&&v!=='sub'&&!(v==='fb'&&V.fb)){location.replace('#sub');return}
  if(SUB.st==='locked'||(v==='sub'&&(typeof ME==='undefined'||!ME))){
   if(v==='fb'&&V.fb){m.innerHTML=V.fb();return}

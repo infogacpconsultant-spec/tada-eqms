@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px
  <div><label for="tr">ระดับ</label><select id="tr"><option value="S">เริ่มต้น (990/9,900)</option><option value="D" selected>มาตรฐาน (1,990/19,900)</option><option value="E">ส่งออก (4,900/49,000)</option></select></div>
  <div><label for="st">วันเริ่ม <span class="note">(ลูกค้าในช่วงทดลอง: วันถัดจากวันสิ้นสุดทดลอง)</span></label><input id="st" type="date"></div>
  <div><label for="ex">วันหมดอายุ</label><input id="ex" type="date"></div>
- <div><label for="amt">ยอดที่ได้รับ (บาท)</label><input id="amt" inputmode="decimal" placeholder="0 สำหรับลูกค้าที่ปรึกษา"></div>
+ <div><label for="amt">ยอดที่ได้รับ (บาท) <span class="note">ราคา + VAT 7% · หัก ณ ที่จ่าย 3% ให้แก้เป็นยอดจริง</span></label><input id="amt" inputmode="decimal" placeholder="0 สำหรับลูกค้าที่ปรึกษา"></div>
  <div><label for="acc">รับเข้าบัญชี</label><select id="acc"><option>กสิกรไทย ออมทรัพย์ 152-1-92913-4</option><option>กสิกรไทย กระแสรายวัน 152-1-93458-8</option><option>ไม่มีการชำระ (ลูกค้าที่ปรึกษา)</option></select></div>
  <div><label for="doc">เลขที่ใบเสร็จ / สัญญาที่ปรึกษา</label><input id="doc" placeholder="เช่น RE-2026120001 หรือ THGACP-006-2026"></div>
 </div>
@@ -87,7 +87,7 @@ function calc(){const pl=$('#pl').value,co=$('#co').value;let st=$('#st').value;
  const le=co&&lastExp(co),today=ymd(new Date());
  if(!$('#st').dataset.touched){st=today;if(le&&le>=today){const n=new Date(le+'T12:00:00');n.setDate(n.getDate()+1);st=ymd(n)}$('#st').value=st}
  if(!$('#ex').dataset.touched)$('#ex').value=pl==='C'?addMonths(st,12):addMonths(st,pl==='Y'?12:1);
- $('#tr').disabled=pl==='C';if(pl==='C'){$('#tr').value='E';$('#amt').value='0';$('#acc').selectedIndex=2}else{$('#amt').value=PRICE[$('#tr').value][pl==='Y'?1:0];if($('#acc').selectedIndex===2)$('#acc').selectedIndex=0}
+ $('#tr').disabled=pl==='C';if(pl==='C'){$('#tr').value='E';$('#amt').value='0';$('#acc').selectedIndex=2}else{{const b=PRICE[$('#tr').value][pl==='Y'?1:0];$('#amt').value=(b*1.07).toFixed(2)}if($('#acc').selectedIndex===2)$('#acc').selectedIndex=0}
  $('#hint').textContent=(le?`รหัสล่าสุดของลูกค้ารายนี้หมดอายุ ${th(le)} ระบบจึงตั้งวันเริ่มต่อจากวันนั้น · `:'')+(pl==='C'?'ลูกค้าที่ปรึกษา: ตั้งวันหมดอายุให้ตรงกับวันสิ้นสุดสัญญาที่ปรึกษา':'')}
 ['pl','co','tr'].forEach(i=>$('#'+i).addEventListener('change',()=>{if(i==='co'||i==='pl'){delete $('#ex').dataset.touched;if(i==='co'){delete $('#st').dataset.touched;delete $('#cid').dataset.touched;delete $('#cid').dataset.auto}}calc()}));
 $('#cid').addEventListener('input',()=>$('#cid').dataset.touched=1);
