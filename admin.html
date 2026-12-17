@@ -101,7 +101,7 @@ $('#gen').onclick=async()=>{if(!PRIV)return alert('กรุณาโหลด�
  const key='TADA1.'+body+'.'+b64u(sig);
  const rg=reg();rg.unshift({at:new Date().toISOString(),id,cid,c,r,p,t,s,x,amt:$('#amt').value,acc:$('#acc').value,doc:$('#doc').value,key});saveReg(rg);draw();
  const msg=`เรียน ${c}\n\nบริษัท จีเอซีพี คอนซัลแทนท์ จำกัด ${p==='C'?'ขอมอบสิทธิ์ใช้งาน TADA eQMS ฟรีสำหรับลูกค้าที่ปรึกษา':'ได้รับชำระค่าสมาชิก TADA eQMS เรียบร้อยแล้ว'}\nแพ็กเกจ: ${p==='C'?PN[p]:TN[t]+' '+PN[p]}\nใช้งานได้: ${th(s)} ถึง ${th(x)}\n\nรหัสสมาชิกของท่าน:\n${key}\n\nวิธีใช้: เปิด ${APP_URL} ไปที่เมนู "สมาชิก" วางรหัสในขั้นที่ 4 แล้วกด "เปิดใช้งาน" ใช้รหัสเดียวกันได้ทุกเครื่องของบริษัท\n\nขอบคุณครับ`;
- $('#out').innerHTML=`<label>รหัสสมาชิก</label><textarea rows="3" readonly>${esc(key)}</textarea><label>ข้อความส่งลูกค้า (LINE/อีเมล)</label><textarea id="msg" rows="11">${esc(msg)}</textarea><button class="p" id="cp">คัดลอกข้อความ</button>`;
+ $('#out').innerHTML=`<label>รหัสสมาชิก</label><textarea rows="3" readonly>${esc(key)}</textarea><label>ข้อความส่งลูกค้า (อีเมล)</label><textarea id="msg" rows="11">${esc(msg)}</textarea><button class="p" id="cp">คัดลอกข้อความ</button>`;
  $('#cp').onclick=()=>navigator.clipboard.writeText($('#msg').value).then(()=>alert('คัดลอกแล้ว'))};
 $('#vbtn').onclick=async()=>{const k=$('#vk').value.replace(/\s+/g,''),m=/^TADA1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(k),o=$('#vres');
  if(!m){o.innerHTML='<span class="bad">รูปแบบรหัสไม่ถูกต้อง</span>';return}
