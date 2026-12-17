@@ -1,0 +1,18 @@
+{
+  "name": "TADA eQMS · ระบบเอกสารคุณภาพ GACP",
+  "short_name": "TADA eQMS",
+  "description": "ระบบเอกสารคุณภาพและบันทึกการผลิตสำหรับฟาร์มกัญชาทางการแพทย์ ตาม CUMCS-G.A.P. และ EU GMP ใช้ได้ทั้งออนไลน์และออฟไลน์",
+  "lang": "th",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fbfbf8",
+  "theme_color": "#10300a",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
