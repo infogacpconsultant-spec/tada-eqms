@@ -1683,7 +1683,7 @@ async function subEval(){const o=subStore(),now=Math.max(Date.now(),o.seen-DAY);
  else if(now<tEnd){st='trial';left=Math.ceil((tEnd-now)/DAY)}
  else st='locked';
  subSave(o);SUB={st,lic:best,daysLeft:left,ref:o.ref,t0:o.t0,co:o.co||''};return SUB}
-window.subInfo=()=>({st:SUB.st,plan:SUB.lic?SUB.lic.p:null,exp:SUB.lic?SUB.lic.x:null,daysLeft:SUB.daysLeft,ref:SUB.ref||subStore().ref,company:(SUB.lic&&SUB.lic.c)||SUB.co||null});
+window.subInfo=()=>({cid:SUB.lic&&SUB.lic.cid||null,st:SUB.st,plan:SUB.lic?SUB.lic.p:null,exp:SUB.lic?SUB.lic.x:null,daysLeft:SUB.daysLeft,ref:SUB.ref||subStore().ref,company:(SUB.lic&&SUB.lic.c)||SUB.co||null});
 function subChip(){let el=document.getElementById('subChip');if(!el){el=document.createElement('a');el.id='subChip';el.href='#sub';const n=document.getElementById('netSt');n&&n.parentNode.insertBefore(el,n)}
  const s=SUB.st,L=SUB.lic;el.hidden=s==='chk';el.className='sc-'+s;
  el.textContent=s==='trial'?`ทดลองใช้ฟรี เหลือ ${SUB.daysLeft} วัน`:s==='active'?(SUB.daysLeft<=14?`สมาชิกเหลือ ${SUB.daysLeft} วัน ต่ออายุ`:(L.p==='C'?'ลูกค้าที่ปรึกษา':`สมาชิก${subTN(L.t)}`)):s==='grace'?`หมดอายุแล้ว ต่ออายุภายใน ${SUB.daysLeft} วัน`:s==='locked'?'สมัครสมาชิก':'';
