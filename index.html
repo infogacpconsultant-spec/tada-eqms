@@ -1851,6 +1851,116 @@ render=function(){subChip();const v=(location.hash||'').slice(1),m=document.getE
 removeEventListener('hashchange',subRender0);addEventListener('hashchange',()=>render());
 subEval().then(()=>{render();if(SUB.st==='grace'||(SUB.st==='trial'&&SUB.daysLeft<=7)||(SUB.st==='active'&&SUB.daysLeft<=7))subToast(SUB.st==='trial'?`ช่วงทดลองใช้ฟรีเหลือ ${SUB.daysLeft} วัน`:'กรุณาต่ออายุสมาชิก')});
 setInterval(()=>{const was=SUB.st;subEval().then(()=>{if(SUB.st!==was)render();else subChip()})},36e5);
+/* ===== TADA eQMS · Cloud backup to the company's Google Drive (Apps Script, see cloud/Code.gs) =====
+   ทำงานออฟไลน์ได้ตามปกติ เมื่อมีอินเทอร์เน็ตจะส่งสำเนาข้อมูลทั้งหมด + ไฟล์แนบขึ้นคลาวด์ของบริษัทอัตโนมัติ
+   ใช้รหัสสมาชิกที่ลงนามแล้วเป็นตัวยืนยันตัวตน ข้อมูลแต่ละลูกค้าแยกโฟลเดอร์ตามรหัสลูกค้า (cid) */
+const CLOUD_CFG={url:'',debounce:30e3,minGap:3*60e3,maxFile:25*1024*1024,
+ owner:SUB_CFG.vendor,ownerEn:SUB_CFG.vendorEn,where:'Google Drive ของบริษัท (เซิร์ฟเวอร์ของ Google อาจอยู่นอกประเทศไทย)'};
+const CL_KEY='gacpctl.cloud';
+let CLD={busy:false,err:'',warn:'',timer:0,dirty:false,list:null,prog:''};
+const clSt=()=>{try{return JSON.parse(localStorage.getItem(CL_KEY))||{}}catch(e){return {}}};
+const clSet=o=>{try{localStorage.setItem(CL_KEY,JSON.stringify(Object.assign(clSt(),o)))}catch(e){}};
+const clUrl=()=>CLOUD_CFG.url||localStorage.getItem('gacpctl.cloud.url')||'';
+function clKey(){const L=SUB.lic;if(!L)return '';for(const k of subStore().keys){try{const p=JSON.parse(new TextDecoder().decode(subB64(k.split('.')[1])));if(p.id===L.id&&p.x===L.x)return k}catch(e){}}return ''}
+const clReady=()=>!!(clUrl()&&SUB.lic&&clSt().on);
+const clHex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const clB64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const clU8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const clErr=e=>({license:'รหัสสมาชิกไม่ถูกต้อง',expired:'สมาชิกหมดอายุเกิน 30 วัน ส่งสำรองไม่ได้ (ยังกู้คืนได้)',suspended:'บริษัทระงับการสำรองข้อมูลของลูกค้ารายนี้ กรุณาติดต่อที่ปรึกษา',checksum:'ข้อมูลเสียระหว่างส่ง จะลองใหม่',size:'ข้อมูลใหญ่เกินกำหนด','Failed to fetch':'เชื่อมต่อคลาวด์ไม่ได้'}[e]||e);
+async function clCall(body){const r=await fetch(clUrl(),{method:'POST',body:JSON.stringify(Object.assign({key:clKey(),dev:SUB.ref||subStore().ref,user:typeof ME!=='undefined'&&ME?ME.name:'',app:'TADA eQMS'},body))});
+ let j;try{j=await r.json()}catch(e){throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง')}if(!j.ok)throw new Error(j.err||'error');return j}
+async function clPush(why){if(!clReady()||CLD.busy)return;if(!navigator.onLine){CLD.dirty=true;clUI();return}
+ clearTimeout(CLD.timer);CLD.busy=true;CLD.err='';CLD.prog='กำลังส่งข้อมูล…';clUI();
+ try{const txt=JSON.stringify(S),raw=new TextEncoder().encode(txt),rawSha=await clHex(raw),st=clSt();
+  if(st.rawSha===rawSha&&why!=='manual'){CLD.dirty=false}
+  else{let enc='none',bytes=raw;
+   if(window.CompressionStream){try{bytes=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());enc='gzip'}catch(e){bytes=raw;enc='none'}}
+   const j=await clCall({act:'push',enc,b64:clB64(bytes),sha:await clHex(bytes),base:st.srvSha||'',farms:(S.farms||[]).map(f=>f.name),consent:st.consent||null});
+   clSet({rawSha,srvSha:j.rawSha||rawSha,last:j.at||new Date().toISOString(),lastLocal:Date.now()});CLD.dirty=false;
+   if(j.conflict)CLD.warn=`มีการสำรองข้อมูลจากอีกเครื่อง (${j.prevDev}) ก่อนหน้านี้ ถ้าใช้หลายเครื่องพร้อมกัน ข้อมูลแต่ละเครื่องจะเก็บเป็นสำเนาแยก ไม่รวมกันอัตโนมัติ ดูหรือกู้คืนสำเนาได้ที่ "Audit trail"`;
+   if(!S.lastBackup||S.lastBackup.slice(0,10)!==today()){S.lastBackup=now();access(ME?ME.name:'ระบบ','สำรองข้อมูลขึ้นคลาวด์ของบริษัทอัตโนมัติ ('+clKeyId()+')',true);clSave0()}}
+  await clFiles()}
+ catch(e){CLD.err=clErr(e.message||String(e));CLD.dirty=true}
+ CLD.busy=false;CLD.prog='';clUI()}
+const clKeyId=()=>SUB.lic?(SUB.lic.cid||SUB.lic.id):'';
+async function clFiles(){if(typeof fkeys!=='function')return;let ks=[];try{ks=await fkeys()}catch(e){return}
+ let st=clSt(),have=new Set(st.files||[]);
+ if(!st.filesChecked){const j=await clCall({act:'flist'});j.ids.forEach(x=>have.add(x));clSet({filesChecked:1,files:[...have]})}
+ const todo=ks.filter(k=>!have.has(k)&&!(st.skip||[]).includes(k));let n=0;
+ for(const k of todo){if(!navigator.onLine)break;CLD.prog=`กำลังส่งไฟล์แนบ ${++n}/${todo.length}`;clUI();
+  const b=await fget(k);if(!b){continue}
+  if(b.size>CLOUD_CFG.maxFile){clSet({skip:[...(clSt().skip||[]),k]});continue}
+  await clCall({act:'file',id:k,name:b.name||'',data:await b2u(b)});have.add(k);clSet({files:[...have]})}}
+function clMark(){if(!clReady())return;CLD.dirty=true;clearTimeout(CLD.timer);
+ const gap=Math.max(CLOUD_CFG.debounce,CLOUD_CFG.minGap-(Date.now()-(clSt().lastLocal||0)));CLD.timer=setTimeout(()=>clPush('auto'),gap);clUI()}
+const clSave0=save;
+save=function(){const r=clSave0.apply(this,arguments);clMark();return r};
+const clTime=t=>{try{return new Date(t).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}catch(e){return t}};
+function clChip(){let el=document.getElementById('clChip');const on=clReady();
+ if(!el){if(!on)return;el=document.createElement('a');el.id='clChip';el.href='#log';const n=document.getElementById('netSt');n&&n.parentNode.insertBefore(el,n)}
+ el.hidden=!on;if(!on)return;const st=clSt();
+ const s=CLD.busy?['busy','กำลังสำรอง…']:CLD.err?['err','สำรองไม่สำเร็จ']:CLD.dirty?['wait',navigator.onLine?'รอสำรอง':'รอเน็ตเพื่อสำรอง']:['ok','สำรองแล้ว'+(st.last?' '+new Date(st.last).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'')];
+ el.className='cl-'+s[0];el.textContent='คลาวด์: '+s[1];el.title=CLD.err||(st.last?'สำรองขึ้นคลาวด์ของบริษัทล่าสุด '+clTime(st.last):'')}
+function clUI(){clChip();const c=document.getElementById('clCard');if(c)c.outerHTML=clCard()}
+function clCard(){const st=clSt(),canSet=typeof CAN==='object'&&typeof ROLEOF==='function'&&CAN.setup(ROLEOF()),co=esc((SUB.lic&&SUB.lic.c)||'');
+ let b;
+ if(!clUrl())b=`<span class="chip st-P">ยังไม่เปิดให้บริการ</span><p class="sm mut" style="margin:6px 0 0">ตอนนี้ระบบเก็บข้อมูลในเครื่องที่ใช้งาน ต้องสำรองข้อมูลด้วยปุ่มด้านบน ซึ่งรวมไฟล์แนบและภาพถ่ายทั้งหมดแล้ว</p>`;
+ else if(!SUB.lic)b=`<span class="chip st-P">สำหรับสมาชิก</span><p class="sm mut" style="margin:6px 0 0">สมาชิกและลูกค้าที่ปรึกษาสำรองข้อมูลขึ้นคลาวด์ของ${esc(CLOUD_CFG.owner)}ได้อัตโนมัติ ระหว่างทดลองใช้ กรุณาสำรองข้อมูลด้วยปุ่มด้านบน <a href="#sub">สมัครสมาชิก</a></p>`;
+ else if(!st.on)b=`<span class="chip st-P">ยังไม่เปิด</span>
+  <p class="sm" style="margin:8px 0">เมื่อเปิดใช้ แอปจะส่งสำเนาข้อมูลทั้งหมดของ <b>${co}</b> รวมไฟล์แนบและภาพถ่าย ขึ้นคลาวด์ของ${esc(CLOUD_CFG.owner)}อัตโนมัติทุกครั้งที่มีอินเทอร์เน็ต ใช้งานออฟไลน์ได้ตามปกติ ทุกสำเนามีรหัสตรวจสอบ SHA-256 และบันทึกการส่งที่แก้ไขย้อนหลังไม่ได้</p>
+  <details class="sm"><summary><b>หนังสือให้ความยินยอม (PDPA)</b></summary><div class="mut" style="margin-top:6px">${clConsentText()}</div></details>
+  ${canSet?`<label class="sm" style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="clOk" style="width:18px;height:18px;min-height:0;flex:none;margin-top:2px"> ข้าพเจ้าในนามของ ${co} ได้อ่านและยินยอมตามหนังสือข้างต้น</label><button class="p" data-cl="on">ยินยอมและเปิดการสำรองขึ้นคลาวด์</button>`:'<p class="sm mut">ผู้จัดการคุณภาพ ผู้บริหารฟาร์ม หรือที่ปรึกษา เป็นผู้เปิดใช้</p>'}`;
+ else b=`<span class="chip ${CLD.err?'st-NC':'st-C'}">${CLD.err?'มีปัญหา':'เปิดอยู่'}</span>
+  <div class="kpis" style="margin-top:10px"><div><b>${st.last?clTime(st.last):'ยังไม่เคย'}</b><span>สำรองขึ้นคลาวด์ล่าสุด</span></div><div><b>${(st.files||[]).length}</b><span>ไฟล์แนบบนคลาวด์</span></div><div><b>${esc(SUB.ref||'')}</b><span>รหัสเครื่องนี้</span></div></div>
+  ${CLD.prog?`<p class="sm">${esc(CLD.prog)}</p>`:''}${CLD.err?`<p class="sm" style="color:var(--red)">${esc(CLD.err)}</p>`:''}${CLD.warn?`<p class="sm" style="color:#b26a00">${esc(CLD.warn)}</p>`:''}${(st.skip||[]).length?`<p class="sm mut">ไฟล์ใหญ่เกิน 25 MB ไม่ได้ส่งขึ้นคลาวด์ ${st.skip.length} ไฟล์ (อยู่ในไฟล์สำรอง JSON)</p>`:''}
+  <p class="sm mut" style="margin:6px 0">ยินยอมโดย ${esc(st.consent&&st.consent.by||'')} เมื่อ ${st.consent?clTime(st.consent.at):''}</p>
+  <div class="row"><button data-cl="now" ${CLD.busy?'disabled':''}>สำรองขึ้นคลาวด์ตอนนี้</button><button data-cl="list">ดูสำเนาบนคลาวด์ / กู้คืน</button>${canSet?'<button data-cl="off">ปิดการสำรองขึ้นคลาวด์</button>':''}</div>
+  ${CLD.list?`<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>เวลา</th><th>เครื่อง</th><th>ผู้ใช้</th><th>ขนาด</th><th></th></tr></thead><tbody>${CLD.list.map(x=>`<tr><td>${clTime(x.at)}</td><td>${esc(x.dev)}${x.dev===SUB.ref?' (เครื่องนี้)':''}</td><td>${esc(x.user)}</td><td>${Math.max(1,Math.round(x.size/1024))} KB</td><td><button class="s" data-cl="pull" data-id="${esc(x.id)}" data-n="${esc(x.at)}">กู้คืนฉบับนี้</button></td></tr>`).join('')||'<tr><td colspan="5">ยังไม่มีสำเนา</td></tr>'}</tbody></table></div>`:''}`;
+ return `<div class="card" id="clCard" style="margin-top:20px"><b>สำรองข้อมูลขึ้นคลาวด์ของบริษัท</b> ${b}</div>`}
+function clConsentText(){const co=esc((SUB.lic&&SUB.lic.c)||'ลูกค้า');return `<p>${co} ("ผู้ควบคุมข้อมูล") ตกลงให้ ${esc(CLOUD_CFG.owner)} ("ผู้ประมวลผลข้อมูล") เก็บสำเนาข้อมูลในโปรแกรม TADA eQMS ไว้ที่ ${esc(CLOUD_CFG.where)} ตามเงื่อนไขดังนี้</p><ol style="margin:4px 0 0 18px;padding:0">
+<li>ข้อมูลที่ส่ง: ข้อมูลระบบคุณภาพของฟาร์มทั้งหมด รวมถึงข้อมูลส่วนบุคคลของพนักงานและผู้เกี่ยวข้องที่บันทึกไว้ เช่น ชื่อ บทบาท ประวัติการฝึกอบรม ผลคัดกรองสุขภาพ (ข้อมูลอ่อนไหว) บันทึกการเข้าออก ภาพถ่าย และไฟล์แนบ</li>
+<li>วัตถุประสงค์: สำรองและกู้คืนข้อมูล และให้ความช่วยเหลือด้านการใช้งานตามที่ลูกค้าร้องขอเท่านั้น ไม่นำไปใช้เพื่อวัตถุประสงค์อื่น และไม่เปิดเผยแก่บุคคลภายนอก เว้นแต่กฎหมายกำหนด</li>
+<li>ผู้ควบคุมข้อมูลรับรองว่ามีฐานทางกฎหมายในการเก็บข้อมูลดังกล่าว และได้แจ้งพนักงานตามประกาศความเป็นส่วนตัวของฟาร์มแล้ว รวมถึงการเก็บข้อมูลไว้บนบริการคลาวด์ที่อาจอยู่นอกประเทศไทย</li>
+<li>ความปลอดภัย: ส่งข้อมูลผ่าน HTTPS ยืนยันตัวตนด้วยรหัสสมาชิกที่ลงนามดิจิทัล แยกโฟลเดอร์รายลูกค้า จำกัดสิทธิ์ผู้เข้าถึงฝั่งบริษัท และบันทึกการส่งทุกครั้งแบบแก้ไขย้อนหลังไม่ได้ หากเกิดเหตุละเมิดข้อมูล บริษัทจะแจ้งลูกค้าโดยไม่ชักช้าภายใน 72 ชั่วโมงนับแต่ทราบเหตุ</li>
+<li>ระยะเวลาเก็บ: ตลอดอายุการเป็นสมาชิกหรือสัญญาที่ปรึกษา และอีก 1 ปีหลังสิ้นสุด แล้วลบทิ้ง เว้นแต่ลูกค้าขอให้ส่งคืนหรือลบก่อน หรือกฎหมายกำหนดให้เก็บนานกว่า</li>
+<li>ลูกค้าขอสำเนา ขอให้ลบ หรือยกเลิกความยินยอมได้ทุกเมื่อ ด้วยปุ่ม "ปิดการสำรองขึ้นคลาวด์" และแจ้งบริษัท การยกเลิกไม่กระทบข้อมูลในเครื่อง</li></ol>`}
+async function clList(){try{CLD.prog='กำลังโหลดรายการสำเนา…';clUI();const j=await clCall({act:'list'});CLD.list=j.items;CLD.err=''}catch(e){CLD.err=clErr(e.message)}CLD.prog='';clUI()}
+async function clRestore(id,label){if(typeof deny==='function'&&deny('restore'))return;
+ if(!confirm(`กู้คืนข้อมูลจากสำเนาบนคลาวด์ (${label}) ข้อมูลทั้งหมดในเครื่องนี้จะถูกแทนที่ด้วยสำเนานี้ แนะนำให้สำรองข้อมูลปัจจุบันเป็นไฟล์ก่อน ดำเนินการต่อหรือไม่`))return;
+ CLD.busy=true;CLD.prog='กำลังดาวน์โหลดสำเนา…';clUI();
+ try{const j=await clCall({act:'pull',id}),bytes=clU8(j.b64);if(await clHex(bytes)!==j.sha)throw new Error('รหัสตรวจสอบไม่ตรง ข้อมูลอาจเสียหาย');
+  const txt=j.enc==='gzip'?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text():new TextDecoder().decode(bytes);
+  const o=JSON.parse(txt);if(!o.farms||!o.data)throw new Error('ไฟล์ไม่ถูกต้อง');
+  const me=ME;o.farms.forEach(fixFarm);S=o;seedUsers();ME=me&&S.users.find(u=>u.id===me.id&&u.active)||null;
+  const bad=Object.values(S.data).reduce((n,b)=>n+verifyChain(b.log||[]).bad,0);
+  access(me?me.name:'ระบบ',`กู้คืนข้อมูลจากคลาวด์ของบริษัท (สำเนา ${j.name}) ตรวจ audit trail พบแก้ไขย้อนหลัง ${bad} รายการ`,bad===0);
+  clSet({srvSha:j.rawSha||'',rawSha:''});clSave0();
+  CLD.prog='กำลังดาวน์โหลดไฟล์แนบ…';clUI();
+  let local=[];try{local=await fkeys()}catch(e){}const ids=(await clCall({act:'flist'})).ids.filter(x=>!local.includes(x));let n=0;
+  for(const k of ids){CLD.prog=`กำลังดาวน์โหลดไฟล์แนบ ${++n}/${ids.length}`;clChip();try{const f=await clCall({act:'getfile',id:k});await fput(k,u2b(f.data))}catch(e){}}
+  CLD.list=null;toast(bad?`กู้คืนแล้ว แต่พบ audit trail ถูกแก้ไข ${bad} รายการ`:'กู้คืนข้อมูลจากคลาวด์แล้ว audit trail ครบถ้วน')}
+ catch(e){CLD.err=clErr(e.message||String(e));toast('กู้คืนไม่สำเร็จ: '+CLD.err)}
+ CLD.busy=false;CLD.prog='';render();clUI()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cl]');if(!b)return;e.preventDefault();const a=b.dataset.cl;
+ if(a==='on'){if(!document.getElementById('clOk')?.checked)return toast('กรุณาอ่านและทำเครื่องหมายยินยอมก่อน');
+  const by=(ME?ME.name+' ('+(ROLE[ROLEOF()]||'')+')':'')+' ในนามของ '+((SUB.lic&&SUB.lic.c)||''),at=new Date().toISOString();
+  clSet({on:true,consent:{at,by,v:1}});access(ME?ME.name:'ระบบ','ให้ความยินยอม PDPA และเปิดการสำรองข้อมูลขึ้นคลาวด์ของบริษัท',true);clSave0();CLD.err='';clUI();return clPush('manual')}
+ if(a==='off'){if(!confirm('ปิดการสำรองขึ้นคลาวด์? ข้อมูลในเครื่องยังอยู่ครบ สำเนาบนคลาวด์ยังอยู่จนกว่าจะแจ้งบริษัทให้ลบ'))return;
+  clSet({on:false});clearTimeout(CLD.timer);CLD.dirty=false;access(ME?ME.name:'ระบบ','ปิดการสำรองข้อมูลขึ้นคลาวด์ของบริษัท (ยกเลิกความยินยอม)',true);clSave0();return clUI()}
+ if(a==='now')return clPush('manual');
+ if(a==='list')return clList();
+ if(a==='pull')return clRestore(b.dataset.id,b.dataset.n);
+},true);
+(function(){const st=document.createElement('style');st.textContent=`#clChip{display:inline-flex;align-items:center;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:500;white-space:nowrap;text-decoration:none;line-height:1.4;background:#fff;color:#2e7d32}
+#clChip.cl-wait,#clChip.cl-busy{color:#6d4c00;background:#fff3cd}#clChip.cl-err{background:#c62828;color:#fff}@media(max-width:600px){#clChip{font-size:12px;padding:3px 10px}}@media print{#clChip{display:none!important}}`;document.head.appendChild(st)})();
+const clLog0=V.log;
+V.log=function(){const h=clLog0.apply(this,arguments),m='<div class="card" style="margin-top:20px"><b>การเชื่อมต่อ Google Workspace</b>',i=h.indexOf(m);
+ if(i>=0){const j=h.indexOf('</p></div>',i);if(j>0)return h.slice(0,i)+clCard()+h.slice(j+10)}
+ const k=h.indexOf('<h2 style="margin-top:20px">Audit trail');return k>=0?h.slice(0,k)+clCard()+h.slice(k):h+clCard()};
+addEventListener('online',()=>{if(clReady()&&(CLD.dirty||!clSt().lastLocal||Date.now()-clSt().lastLocal>CLOUD_CFG.minGap))setTimeout(()=>clPush('online'),3000)});
+addEventListener('offline',()=>clChip());
+setInterval(()=>{if(clReady()&&CLD.dirty&&!CLD.busy&&navigator.onLine)clPush('retry')},10*60e3);
+subEval().then(()=>{clChip();if(clReady()&&navigator.onLine)setTimeout(()=>clPush('start'),8000)});
 render();
 }
 </script>
