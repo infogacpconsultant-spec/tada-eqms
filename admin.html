@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TADA eQMS · ออกรหัสสมาชิก (สำหรับบริษัท)</title>
+<style>
+:root{--g:#2e7d32;--line:#d9dde3;--mut:#5f6670}
+*{box-sizing:border-box}body{font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;margin:0;background:#f5f7f6;color:#0b0b10;font-size:16px}
+header{background:#0b0b10;color:#fff;padding:14px 20px}header b{font-size:18px}
+main{max-width:980px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+h2{margin:0 0 10px;font-size:19px}label{display:block;margin:10px 0 4px;font-weight:600;font-size:14px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+textarea{font-family:ui-monospace,monospace;font-size:13px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;margin:10px 8px 0 0}
+button.p{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
+.note{color:var(--mut);font-size:13px}.ok{color:#1b5e20;font-weight:600}.bad{color:#c62828;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+.warn{background:#fff3cd;border-color:#f0d27a}
+</style>
+</head>
+<body>
+<header><b>TADA eQMS · ออกรหัสสมาชิก</b> <span class="note" style="color:#bbb">สำหรับเจ้าหน้าที่บริษัท จีเอซีพี คอนซัลแทนท์ เท่านั้น</span></header>
+<main>
+<div class="card" id="keyCard"></div>
+
+<div class="card">
+<h2>ออกรหัสสมาชิกใหม่ / ต่ออายุ</h2>
+<div class="g">
+ <div><label for="co">ชื่อบริษัท/ฟาร์ม (ตามใบกำกับภาษี)</label><input id="co" list="coList"><datalist id="coList"></datalist></div>
+ <div><label for="cid">รหัสลูกค้าถาวร (สร้างอัตโนมัติ ใช้ซ้ำเมื่อต่ออายุ)</label><input id="cid" placeholder="C-XXXXXX"></div>
+ <div><label for="ref">รหัสลูกค้า (TADA-XXXXXX จากข้อความแจ้งชำระ)</label><input id="ref" placeholder="ไม่บังคับ"></div>
+ <div><label for="pl">แพ็กเกจ</label><select id="pl"><option value="M">รายเดือน (1 เดือน)</option><option value="Y" selected>รายปี (12 เดือน)</option><option value="C">ลูกค้าที่ปรึกษา (ใช้ฟรีตามสัญญา)</option></select></div>
+ <div><label for="tr">ระดับ</label><select id="tr"><option value="S">เริ่มต้น (990/9,900)</option><option value="D" selected>มาตรฐาน (1,990/19,900)</option><option value="E">ส่งออก (4,900/49,000)</option></select></div>
+ <div><label for="st">วันเริ่ม <span class="note">(ลูกค้าในช่วงทดลอง: วันถัดจากวันสิ้นสุดทดลอง)</span></label><input id="st" type="date"></div>
+ <div><label for="ex">วันหมดอายุ</label><input id="ex" type="date"></div>
+ <div><label for="amt">ยอดที่ได้รับ (บาท)</label><input id="amt" inputmode="decimal" placeholder="0 สำหรับลูกค้าที่ปรึกษา"></div>
+ <div><label for="acc">รับเข้าบัญชี</label><select id="acc"><option>กสิกรไทย ออมทรัพย์ 152-1-92913-4</option><option>กสิกรไทย กระแสรายวัน 152-1-93458-8</option><option>ไม่มีการชำระ (ลูกค้าที่ปรึกษา)</option></select></div>
+ <div><label for="doc">เลขที่ใบเสร็จ / สัญญาที่ปรึกษา</label><input id="doc" placeholder="เช่น RE-2026120001 หรือ THGACP-006-2026"></div>
+</div>
+<p class="note" id="hint"></p>
+<button class="p" id="gen">ออกรหัสสมาชิก</button>
+<div id="out"></div>
+</div>
+
+<div class="card">
+<h2>ตรวจรหัสสมาชิก</h2>
+<textarea id="vk" rows="3" placeholder="วางรหัส TADA1.…"></textarea>
+<button id="vbtn">ตรวจ</button> <span id="vres"></span>
+</div>
+
+<div class="card">
+<h2>ทะเบียนรหัสสมาชิกที่ออก</h2>
+<p class="note">เก็บในเบราว์เซอร์เครื่องนี้ ควรส่งออกเป็น CSV เก็บไว้ใน Google Drive ของบริษัททุกครั้งที่ออกรหัส</p>
+<button id="csv">ส่งออก CSV</button> <button id="impReg">นำเข้า CSV</button><input type="file" id="impF" accept=".csv" hidden>
+<div style="overflow:auto"><table><thead><tr><th>ออกเมื่อ</th><th>บริษัท</th><th>แพ็กเกจ</th><th>ช่วงใช้งาน</th><th>ยอด</th><th>เอกสาร</th><th>รหัส</th></tr></thead><tbody id="reg"></tbody></table></div>
+</div>
+</main>
+<script>
+const PUB={"kty":"EC","crv":"P-256","x":"cs2DdJwCcWgpMXw2Uq2GSGBv8kKrLx6JOKiRMDK6a2w","y":"14dmB-JqeVI58FaXSfG2HzhEaPCIaCaKEf1uo4RdIr0"};
+const APP_URL='https://infogacpconsultant-spec.github.io/tada-eqms/';
+const KK='tadaAdmin.key',RK='tadaAdmin.reg',$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PN={M:'รายเดือน',Y:'รายปี',C:'ลูกค้าที่ปรึกษา (ฟรี)'},TN={S:'เริ่มต้น',D:'มาตรฐาน',E:'ส่งออก'},PRICE={S:[990,9900],D:[1990,19900],E:[4900,49000]};
+const b64u=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const ymd=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const th=d=>new Date(d+'T12:00:00').toLocaleDateString('th-TH',{dateStyle:'long'});
+const reg=()=>{try{return JSON.parse(localStorage.getItem(RK))||[]}catch(e){return[]}};
+const saveReg=r=>localStorage.setItem(RK,JSON.stringify(r));
+let PRIV=null;
+async function loadKey(){const j=localStorage.getItem(KK);PRIV=null;
+ if(j){try{const k=JSON.parse(j);if(k.x!==PUB.x||k.y!==PUB.y)throw 0;PRIV=await crypto.subtle.importKey('jwk',k,{name:'ECDSA',namedCurve:'P-256'},false,['sign'])}catch(e){localStorage.removeItem(KK)}}
+ $('#keyCard').className='card'+(PRIV?'':' warn');
+ $('#keyCard').innerHTML=PRIV?`<span class="ok">✓ กุญแจลงนามพร้อมใช้งานในเบราว์เซอร์นี้</span> <button id="rmKey">ลบกุญแจออกจากเครื่องนี้</button><p class="note">ใช้หน้านี้เฉพาะเครื่องของบริษัทที่มีรหัสผ่านล็อกหน้าจอ เมื่อใช้บนเครื่องอื่นให้กดลบกุญแจทุกครั้ง</p>`
+ :`<h2>ขั้นแรก: โหลดกุญแจลงนาม</h2><p>เลือกไฟล์ <b>TADA-license-PRIVATE-KEY.json</b> (เก็บไว้ในโฟลเดอร์ subscription ของโครงการ) ไฟล์นี้อยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ถูกส่งไปที่ใด</p><input type="file" id="kf" accept=".json,application/json">`;
+ const kf=$('#kf');if(kf)kf.onchange=async()=>{try{const o=JSON.parse(await kf.files[0].text());const k=o.jwk||o;if(k.x!==PUB.x||k.y!==PUB.y)return alert('กุญแจนี้ไม่ตรงกับแอป TADA eQMS');localStorage.setItem(KK,JSON.stringify(k));loadKey()}catch(e){alert('อ่านไฟล์กุญแจไม่ได้')}};
+ const rm=$('#rmKey');if(rm)rm.onclick=()=>{if(confirm('ลบกุญแจออกจากเบราว์เซอร์นี้?')){localStorage.removeItem(KK);loadKey()}}}
+function addMonths(d,m){const x=new Date(d+'T12:00:00'),day=x.getDate();x.setMonth(x.getMonth()+m);if(x.getDate()<day)x.setDate(0);x.setDate(x.getDate()-1);return ymd(x)}
+function lastExp(co){return reg().filter(r=>r.c.trim().toLowerCase()===co.trim().toLowerCase()).map(r=>r.x).sort().pop()}
+function newCid(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(6));return 'C-'+[...r].map(x=>A[x%A.length]).join('')}
+function cidFor(co){const k=co.trim().toLowerCase(),h=reg().find(r=>r.cid&&r.c.trim().toLowerCase()===k);return h&&h.cid}
+function calc(){const pl=$('#pl').value,co=$('#co').value;let st=$('#st').value;if(co&&!$('#cid').dataset.touched)$('#cid').value=cidFor(co)||$('#cid').dataset.auto||($('#cid').dataset.auto=newCid());
+ const le=co&&lastExp(co),today=ymd(new Date());
+ if(!$('#st').dataset.touched){st=today;if(le&&le>=today){const n=new Date(le+'T12:00:00');n.setDate(n.getDate()+1);st=ymd(n)}$('#st').value=st}
+ if(!$('#ex').dataset.touched)$('#ex').value=pl==='C'?addMonths(st,12):addMonths(st,pl==='Y'?12:1);
+ $('#tr').disabled=pl==='C';if(pl==='C'){$('#tr').value='E';$('#amt').value='0';$('#acc').selectedIndex=2}else{$('#amt').value=PRICE[$('#tr').value][pl==='Y'?1:0];if($('#acc').selectedIndex===2)$('#acc').selectedIndex=0}
+ $('#hint').textContent=(le?`รหัสล่าสุดของลูกค้ารายนี้หมดอายุ ${th(le)} ระบบจึงตั้งวันเริ่มต่อจากวันนั้น · `:'')+(pl==='C'?'ลูกค้าที่ปรึกษา: ตั้งวันหมดอายุให้ตรงกับวันสิ้นสุดสัญญาที่ปรึกษา':'')}
+['pl','co','tr'].forEach(i=>$('#'+i).addEventListener('change',()=>{if(i==='co'||i==='pl'){delete $('#ex').dataset.touched;if(i==='co'){delete $('#st').dataset.touched;delete $('#cid').dataset.touched;delete $('#cid').dataset.auto}}calc()}));
+$('#cid').addEventListener('input',()=>$('#cid').dataset.touched=1);
+['st','ex'].forEach(i=>$('#'+i).addEventListener('input',()=>{$('#'+i).dataset.touched=1;if(i==='st'){delete $('#ex').dataset.touched}calc()}));
+$('#gen').onclick=async()=>{if(!PRIV)return alert('กรุณาโหลดกุญแจลงนามก่อน');const c=$('#co').value.trim(),s=$('#st').value,x=$('#ex').value,p=$('#pl').value;
+ if(!c||!s||!x)return alert('กรอกชื่อบริษัท วันเริ่ม และวันหมดอายุ');if(x<s)return alert('วันหมดอายุต้องไม่ก่อนวันเริ่ม');
+ const id='L'+Date.now().toString(36).toUpperCase();
+ const t=$('#tr').value,cid=($('#cid').value.trim()||newCid()).toUpperCase(),pay={v:1,id,cid,c,p,t,s,x};const r=$('#ref').value.trim();if(r)pay.r=r;
+ const body=b64u(new TextEncoder().encode(JSON.stringify(pay)));
+ const sig=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},PRIV,new TextEncoder().encode(body)));
+ const key='TADA1.'+body+'.'+b64u(sig);
+ const rg=reg();rg.unshift({at:new Date().toISOString(),id,cid,c,r,p,t,s,x,amt:$('#amt').value,acc:$('#acc').value,doc:$('#doc').value,key});saveReg(rg);draw();
+ const msg=`เรียน ${c}\n\nบริษัท จีเอซีพี คอนซัลแทนท์ จำกัด ${p==='C'?'ขอมอบสิทธิ์ใช้งาน TADA eQMS ฟรีสำหรับลูกค้าที่ปรึกษา':'ได้รับชำระค่าสมาชิก TADA eQMS เรียบร้อยแล้ว'}\nแพ็กเกจ: ${p==='C'?PN[p]:TN[t]+' '+PN[p]}\nใช้งานได้: ${th(s)} ถึง ${th(x)}\n\nรหัสสมาชิกของท่าน:\n${key}\n\nวิธีใช้: เปิด ${APP_URL} ไปที่เมนู "สมาชิก" วางรหัสในขั้นที่ 4 แล้วกด "เปิดใช้งาน" ใช้รหัสเดียวกันได้ทุกเครื่องของบริษัท\n\nขอบคุณครับ`;
+ $('#out').innerHTML=`<label>รหัสสมาชิก</label><textarea rows="3" readonly>${esc(key)}</textarea><label>ข้อความส่งลูกค้า (LINE/อีเมล)</label><textarea id="msg" rows="11">${esc(msg)}</textarea><button class="p" id="cp">คัดลอกข้อความ</button>`;
+ $('#cp').onclick=()=>navigator.clipboard.writeText($('#msg').value).then(()=>alert('คัดลอกแล้ว'))};
+$('#vbtn').onclick=async()=>{const k=$('#vk').value.replace(/\s+/g,''),m=/^TADA1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(k),o=$('#vres');
+ if(!m){o.innerHTML='<span class="bad">รูปแบบรหัสไม่ถูกต้อง</span>';return}
+ const pk=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+ const ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pk,ub64(m[2]),new TextEncoder().encode(m[1]));
+ if(!ok){o.innerHTML='<span class="bad">ลายเซ็นไม่ถูกต้อง (รหัสถูกแก้ไขหรือไม่ได้ออกโดยบริษัท)</span>';return}
+ const p=JSON.parse(new TextDecoder().decode(ub64(m[1])));o.innerHTML=`<span class="ok">✓ ถูกต้อง</span> ${esc(p.c)} · ${p.p==='C'?PN[p.p]:(TN[p.t]||'')+' '+(PN[p.p]||p.p)} · ${th(p.s)} ถึง ${th(p.x)} · ${esc(p.cid||'')} ${esc(p.id)}`};
+function draw(){const rg=reg();$('#reg').innerHTML=rg.map(r=>`<tr><td>${new Date(r.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(r.c)}${r.cid?' <span class="note">'+esc(r.cid)+'</span>':''}${r.r?'<br><span class="note">'+esc(r.r)+'</span>':''}</td><td>${r.p==='C'?PN[r.p]:(TN[r.t]||'')+' '+(PN[r.p]||r.p)}</td><td>${r.s} → ${r.x}</td><td>${esc(r.amt)}</td><td>${esc(r.doc)}</td><td><button data-k="${esc(r.key)}">คัดลอก</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">ยังไม่มี</td></tr>';
+ $('#coList').innerHTML=[...new Set(rg.map(r=>r.c))].map(c=>`<option value="${esc(c)}">`).join('');
+ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.k).then(()=>alert('คัดลอกรหัสแล้ว')))}
+const COLS=['at','id','cid','c','r','p','t','s','x','amt','acc','doc','key'];
+$('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const t='\ufeff'+COLS.join(',')+'\n'+reg().map(r=>COLS.map(k=>q(r[k])).join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='TADA-license-register-'+ymd(new Date())+'.csv';a.click()};
+$('#impReg').onclick=()=>$('#impF').click();
+$('#impF').onchange=async()=>{const t=(await $('#impF').files[0].text()).replace(/^\ufeff/,'');const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){f+='"';i++}else if(ch==='"')q=false;else f+=ch}else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(ch!=='\r')f+=ch}
+ if(f||row.length){row.push(f);rows.push(row)}const h=rows.shift();const have=new Set(reg().map(r=>r.id));
+ const add=rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]]))).filter(r=>r.id&&!have.has(r.id));saveReg(reg().concat(add).sort((a,b)=>b.at.localeCompare(a.at)));draw();alert('นำเข้า '+add.length+' รายการ')};
+loadKey();draw();calc();
+</script>
+</body>
+</html>
