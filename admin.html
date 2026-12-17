@@ -31,6 +31,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px
 <h2>ออกรหัสสมาชิกใหม่ / ต่ออายุ</h2>
 <div class="g">
  <div><label for="co">ชื่อบริษัท/ฟาร์ม (ตามใบกำกับภาษี)</label><input id="co" list="coList"><datalist id="coList"></datalist></div>
+ <div><label for="cid">รหัสลูกค้าถาวร (สร้างอัตโนมัติ ใช้ซ้ำเมื่อต่ออายุ)</label><input id="cid" placeholder="C-XXXXXX"></div>
  <div><label for="ref">รหัสลูกค้า (TADA-XXXXXX จากข้อความแจ้งชำระ)</label><input id="ref" placeholder="ไม่บังคับ"></div>
  <div><label for="pl">แพ็กเกจ</label><select id="pl"><option value="M">รายเดือน (1 เดือน)</option><option value="Y" selected>รายปี (12 เดือน)</option><option value="C">ลูกค้าที่ปรึกษา (ใช้ฟรีตามสัญญา)</option></select></div>
  <div><label for="tr">ระดับ</label><select id="tr"><option value="S">เริ่มต้น (990/9,900)</option><option value="D" selected>มาตรฐาน (1,990/19,900)</option><option value="E">ส่งออก (4,900/49,000)</option></select></div>
@@ -80,22 +81,25 @@ async function loadKey(){const j=localStorage.getItem(KK);PRIV=null;
  const rm=$('#rmKey');if(rm)rm.onclick=()=>{if(confirm('ลบกุญแจออกจากเบราว์เซอร์นี้?')){localStorage.removeItem(KK);loadKey()}}}
 function addMonths(d,m){const x=new Date(d+'T12:00:00'),day=x.getDate();x.setMonth(x.getMonth()+m);if(x.getDate()<day)x.setDate(0);x.setDate(x.getDate()-1);return ymd(x)}
 function lastExp(co){return reg().filter(r=>r.c.trim().toLowerCase()===co.trim().toLowerCase()).map(r=>r.x).sort().pop()}
-function calc(){const pl=$('#pl').value,co=$('#co').value;let st=$('#st').value;
+function newCid(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(6));return 'C-'+[...r].map(x=>A[x%A.length]).join('')}
+function cidFor(co){const k=co.trim().toLowerCase(),h=reg().find(r=>r.cid&&r.c.trim().toLowerCase()===k);return h&&h.cid}
+function calc(){const pl=$('#pl').value,co=$('#co').value;let st=$('#st').value;if(co&&!$('#cid').dataset.touched)$('#cid').value=cidFor(co)||$('#cid').dataset.auto||($('#cid').dataset.auto=newCid());
  const le=co&&lastExp(co),today=ymd(new Date());
  if(!$('#st').dataset.touched){st=today;if(le&&le>=today){const n=new Date(le+'T12:00:00');n.setDate(n.getDate()+1);st=ymd(n)}$('#st').value=st}
  if(!$('#ex').dataset.touched)$('#ex').value=pl==='C'?addMonths(st,12):addMonths(st,pl==='Y'?12:1);
  $('#tr').disabled=pl==='C';if(pl==='C'){$('#tr').value='E';$('#amt').value='0';$('#acc').selectedIndex=2}else{$('#amt').value=PRICE[$('#tr').value][pl==='Y'?1:0];if($('#acc').selectedIndex===2)$('#acc').selectedIndex=0}
  $('#hint').textContent=(le?`รหัสล่าสุดของลูกค้ารายนี้หมดอายุ ${th(le)} ระบบจึงตั้งวันเริ่มต่อจากวันนั้น · `:'')+(pl==='C'?'ลูกค้าที่ปรึกษา: ตั้งวันหมดอายุให้ตรงกับวันสิ้นสุดสัญญาที่ปรึกษา':'')}
-['pl','co','tr'].forEach(i=>$('#'+i).addEventListener('change',()=>{if(i==='co'||i==='pl'){delete $('#ex').dataset.touched;if(i==='co')delete $('#st').dataset.touched}calc()}));
+['pl','co','tr'].forEach(i=>$('#'+i).addEventListener('change',()=>{if(i==='co'||i==='pl'){delete $('#ex').dataset.touched;if(i==='co'){delete $('#st').dataset.touched;delete $('#cid').dataset.touched;delete $('#cid').dataset.auto}}calc()}));
+$('#cid').addEventListener('input',()=>$('#cid').dataset.touched=1);
 ['st','ex'].forEach(i=>$('#'+i).addEventListener('input',()=>{$('#'+i).dataset.touched=1;if(i==='st'){delete $('#ex').dataset.touched}calc()}));
 $('#gen').onclick=async()=>{if(!PRIV)return alert('กรุณาโหลดกุญแจลงนามก่อน');const c=$('#co').value.trim(),s=$('#st').value,x=$('#ex').value,p=$('#pl').value;
  if(!c||!s||!x)return alert('กรอกชื่อบริษัท วันเริ่ม และวันหมดอายุ');if(x<s)return alert('วันหมดอายุต้องไม่ก่อนวันเริ่ม');
  const id='L'+Date.now().toString(36).toUpperCase();
- const t=$('#tr').value,pay={v:1,id,c,p,t,s,x};const r=$('#ref').value.trim();if(r)pay.r=r;
+ const t=$('#tr').value,cid=($('#cid').value.trim()||newCid()).toUpperCase(),pay={v:1,id,cid,c,p,t,s,x};const r=$('#ref').value.trim();if(r)pay.r=r;
  const body=b64u(new TextEncoder().encode(JSON.stringify(pay)));
  const sig=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},PRIV,new TextEncoder().encode(body)));
  const key='TADA1.'+body+'.'+b64u(sig);
- const rg=reg();rg.unshift({at:new Date().toISOString(),id,c,r,p,t,s,x,amt:$('#amt').value,acc:$('#acc').value,doc:$('#doc').value,key});saveReg(rg);draw();
+ const rg=reg();rg.unshift({at:new Date().toISOString(),id,cid,c,r,p,t,s,x,amt:$('#amt').value,acc:$('#acc').value,doc:$('#doc').value,key});saveReg(rg);draw();
  const msg=`เรียน ${c}\n\nบริษัท จีเอซีพี คอนซัลแทนท์ จำกัด ${p==='C'?'ขอมอบสิทธิ์ใช้งาน TADA eQMS ฟรีสำหรับลูกค้าที่ปรึกษา':'ได้รับชำระค่าสมาชิก TADA eQMS เรียบร้อยแล้ว'}\nแพ็กเกจ: ${p==='C'?PN[p]:TN[t]+' '+PN[p]}\nใช้งานได้: ${th(s)} ถึง ${th(x)}\n\nรหัสสมาชิกของท่าน:\n${key}\n\nวิธีใช้: เปิด ${APP_URL} ไปที่เมนู "สมาชิก" วางรหัสในขั้นที่ 4 แล้วกด "เปิดใช้งาน" ใช้รหัสเดียวกันได้ทุกเครื่องของบริษัท\n\nขอบคุณครับ`;
  $('#out').innerHTML=`<label>รหัสสมาชิก</label><textarea rows="3" readonly>${esc(key)}</textarea><label>ข้อความส่งลูกค้า (LINE/อีเมล)</label><textarea id="msg" rows="11">${esc(msg)}</textarea><button class="p" id="cp">คัดลอกข้อความ</button>`;
  $('#cp').onclick=()=>navigator.clipboard.writeText($('#msg').value).then(()=>alert('คัดลอกแล้ว'))};
@@ -104,11 +108,11 @@ $('#vbtn').onclick=async()=>{const k=$('#vk').value.replace(/\s+/g,''),m=/^TADA1
  const pk=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
  const ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pk,ub64(m[2]),new TextEncoder().encode(m[1]));
  if(!ok){o.innerHTML='<span class="bad">ลายเซ็นไม่ถูกต้อง (รหัสถูกแก้ไขหรือไม่ได้ออกโดยบริษัท)</span>';return}
- const p=JSON.parse(new TextDecoder().decode(ub64(m[1])));o.innerHTML=`<span class="ok">✓ ถูกต้อง</span> ${esc(p.c)} · ${p.p==='C'?PN[p.p]:(TN[p.t]||'')+' '+(PN[p.p]||p.p)} · ${th(p.s)} ถึง ${th(p.x)} · ${esc(p.id)}`};
-function draw(){const rg=reg();$('#reg').innerHTML=rg.map(r=>`<tr><td>${new Date(r.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(r.c)}${r.r?'<br><span class="note">'+esc(r.r)+'</span>':''}</td><td>${r.p==='C'?PN[r.p]:(TN[r.t]||'')+' '+(PN[r.p]||r.p)}</td><td>${r.s} → ${r.x}</td><td>${esc(r.amt)}</td><td>${esc(r.doc)}</td><td><button data-k="${esc(r.key)}">คัดลอก</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">ยังไม่มี</td></tr>';
+ const p=JSON.parse(new TextDecoder().decode(ub64(m[1])));o.innerHTML=`<span class="ok">✓ ถูกต้อง</span> ${esc(p.c)} · ${p.p==='C'?PN[p.p]:(TN[p.t]||'')+' '+(PN[p.p]||p.p)} · ${th(p.s)} ถึง ${th(p.x)} · ${esc(p.cid||'')} ${esc(p.id)}`};
+function draw(){const rg=reg();$('#reg').innerHTML=rg.map(r=>`<tr><td>${new Date(r.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(r.c)}${r.cid?' <span class="note">'+esc(r.cid)+'</span>':''}${r.r?'<br><span class="note">'+esc(r.r)+'</span>':''}</td><td>${r.p==='C'?PN[r.p]:(TN[r.t]||'')+' '+(PN[r.p]||r.p)}</td><td>${r.s} → ${r.x}</td><td>${esc(r.amt)}</td><td>${esc(r.doc)}</td><td><button data-k="${esc(r.key)}">คัดลอก</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">ยังไม่มี</td></tr>';
  $('#coList').innerHTML=[...new Set(rg.map(r=>r.c))].map(c=>`<option value="${esc(c)}">`).join('');
  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.k).then(()=>alert('คัดลอกรหัสแล้ว')))}
-const COLS=['at','id','c','r','p','t','s','x','amt','acc','doc','key'];
+const COLS=['at','id','cid','c','r','p','t','s','x','amt','acc','doc','key'];
 $('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const t='\ufeff'+COLS.join(',')+'\n'+reg().map(r=>COLS.map(k=>q(r[k])).join(',')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='TADA-license-register-'+ymd(new Date())+'.csv';a.click()};
 $('#impReg').onclick=()=>$('#impF').click();
