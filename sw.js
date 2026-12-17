@@ -1,6 +1,6 @@
 /* TADA eQMS service worker: app works offline after first visit.
    Farm data is NOT stored here; it stays in the browser's localStorage on each device. */
-const VER='tada-eqms-v5';
+const VER='tada-eqms-v6';
 const CORE=['./','./index.html','./manifest.webmanifest','./i18n.js','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VER).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VER).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
